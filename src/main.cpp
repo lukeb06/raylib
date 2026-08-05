@@ -13,7 +13,7 @@ using namespace std;
 int main(void) {
     InitWindow(1280, 960, "Game");
 
-    SetTargetFPS(60);
+    // SetTargetFPS(60);
 
     SetWindowState(FLAG_WINDOW_RESIZABLE);
     // ToggleBorderlessWindowed();
