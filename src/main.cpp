@@ -41,6 +41,9 @@ int main(void) {
         BeginMode3D(player.camera);
         player.update(partManager);
 
+        float frameTime = GetFrameTime();
+        printf("Frame time: %f\n", frameTime);
+
         partManager.draw();
 
         EndMode3D();
