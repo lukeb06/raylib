@@ -1,37 +1,54 @@
 #include <math.h>
 #include <raylib.h>
 #include <stdio.h>
+#include <vector>
+
+#include "Part/Part.hpp"
+#include "PartManager/PartManager.hpp"
+#include "Player/Player.hpp"
+#include "RaycastInfo/RaycastInfo.hpp"
+
+using namespace std;
 
 int main(void) {
-    InitWindow(800, 600, "Game");
+    InitWindow(1280, 960, "Game");
+
     SetTargetFPS(60);
 
     SetWindowState(FLAG_WINDOW_RESIZABLE);
     // ToggleBorderlessWindowed();
 
-    Camera3D camera = {.position = (Vector3){0.0f, 10.0f, 10.0f},
-                       .target = (Vector3){0.0f, 0.0f, 0.0f},
-                       .up = (Vector3){0.0f, 1.0f, 0.0f},
-                       .fovy = 45.0f,
-                       .projection = CAMERA_PERSPECTIVE};
+    Player player({0.f, 5.5f, 0.f});
+
+    PartManager partManager;
+
+    Color GRASS = ColorFromHSV(120.f, 0.3f, 0.7f);
+
+    Part part1({0.f, -0.5f, 0.f}, {15.f, 1.f, 15.f}, GRASS, "grass");
+    partManager.addPart(part1);
+
+    Part part2({0.f, 1.f, -5.f}, {1.f, 2.f, 1.f}, WHITE);
+    partManager.addPart(part2);
+
+    Part part3({2.f, 0.5f, -5.f}, {1.f, 1.f, 1.f}, WHITE);
+    partManager.addPart(part3);
 
     while (!WindowShouldClose()) {
-        UpdateCamera(&camera, CAMERA_ORBITAL);
 
         BeginDrawing();
 
         ClearBackground(SKYBLUE);
-        BeginMode3D(camera);
+        BeginMode3D(player.camera);
+        player.update(partManager);
 
-        DrawCubeV((Vector3){0.f, 0.f, 0.f}, (Vector3){4.f, 1.f, 2.f}, RED);
-        DrawCubeWiresV((Vector3){0.f, 0.f, 0.f}, (Vector3){4.f, 1.f, 2.f},
-                       BLACK);
+        partManager.draw();
 
         EndMode3D();
 
         EndDrawing();
     }
 
+    partManager.unload();
     CloseWindow();
     return 0;
 }
