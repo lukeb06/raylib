@@ -72,7 +72,7 @@ void Player::update(PartManager &partManager) {
     Ray downRay = {eyePos, (Vector3){0.0f, -1.0f, 0.0f}};
     RaycastInfo rc = partManager.getRayCollision(downRay);
 
-    bool isGrounded = rc.hit && (rc.distance <= 1.5f);
+    bool isGrounded = rc.hit && (rc.distance <= 1.55f);
 
     if (isGrounded) {
         if (vel.y < 0.0f)
@@ -112,31 +112,38 @@ void Player::update(PartManager &partManager) {
     }
 
     // -------------------------------------------------------------------------
-    // 3. Horizontal Physics (Unified 2D Vector Physics & Air Drag)
+    // 3. Horizontal Physics (Framerate-Independent Exponential Decay)
     // -------------------------------------------------------------------------
     Vector2 horizVel = {vel.x, vel.z};
 
     if (isGrounded) {
         float maxSpeed = defaultMoveSpeed;
-        float groundAccel = 80.0f;
-        float groundFriction = 25.0f;
 
-        Vector2 targetVel = {inputDir.x * maxSpeed, inputDir.z * maxSpeed};
+        float accelRate = 20.0f;    // Acceleration responsiveness
+        float frictionRate = 25.0f; // Ground friction responsiveness
 
         if (Vector3Length(inputDir) > 0.0f) {
-            horizVel =
-                Vector2MoveTowards(horizVel, targetVel, groundAccel * dt);
+            Vector2 targetVel = {inputDir.x * maxSpeed, inputDir.z * maxSpeed};
+
+            // Exponential lerp formula: current + (target - current) * (1 -
+            // exp(-rate * dt))
+            float t = 1.0f - expf(-accelRate * dt);
+            horizVel = Vector2Lerp(horizVel, targetVel, t);
         } else {
-            // Decelerate full 2D vector cleanly to prevent sideways nudging
-            horizVel = Vector2MoveTowards(horizVel, (Vector2){0.0f, 0.0f},
-                                          groundFriction * dt);
+            // Exponential friction decay toward zero
+            float t = 1.0f - expf(-frictionRate * dt);
+            horizVel = Vector2Lerp(horizVel, (Vector2){0.0f, 0.0f}, t);
+        }
+
+        // Hard cap to prevent float accumulation from ever exceeding maxSpeed
+        if (Vector2Length(horizVel) > maxSpeed) {
+            horizVel = Vector2Scale(Vector2Normalize(horizVel), maxSpeed);
         }
 
     } else {
         // --- AIR PHYSICS ---
-        float airAccel = 15.0f; // Mid-air steering authority
-        float airFriction =
-            12.0f; // Noticeable speed loss when keys are released mid-jump
+        float airAccelRate = 5.0f;
+        float airDragRate = 4.0f;
 
         if (Vector3Length(inputDir) > 0.0f) {
             Vector2 targetVel = {inputDir.x * inAirMoveSpeed,
@@ -144,22 +151,22 @@ void Player::update(PartManager &partManager) {
             float currentSpeed = Vector2Length(horizVel);
 
             if (currentSpeed > inAirMoveSpeed) {
-                // Preserve high sprint jump speed while allowing gentle air
-                // steering
-                horizVel = Vector2MoveTowards(horizVel, (Vector2){0.0f, 0.0f},
-                                              (airFriction * 0.5f) * dt);
+                // Preserve sprint jump speed, gently bleed excess speed while
+                // allowing air steering
+                float tDrag = 1.0f - expf(-(airDragRate * 0.5f) * dt);
+                horizVel = Vector2Lerp(horizVel, (Vector2){0.0f, 0.0f}, tDrag);
+
                 Vector2 wishDir = {inputDir.x, inputDir.z};
                 horizVel =
-                    Vector2Add(horizVel, Vector2Scale(wishDir, airAccel * dt));
+                    Vector2Add(horizVel, Vector2Scale(wishDir, 15.0f * dt));
             } else {
-                horizVel =
-                    Vector2MoveTowards(horizVel, targetVel, airAccel * dt);
+                float t = 1.0f - expf(-airAccelRate * dt);
+                horizVel = Vector2Lerp(horizVel, targetVel, t);
             }
         } else {
-            // Releasing WASD mid-air applies friction to visibly bleed off
-            // momentum
-            horizVel = Vector2MoveTowards(horizVel, (Vector2){0.0f, 0.0f},
-                                          airFriction * dt);
+            // Releasing WASD mid-air applies exponential air friction
+            float t = 1.0f - expf(-airDragRate * dt);
+            horizVel = Vector2Lerp(horizVel, (Vector2){0.0f, 0.0f}, t);
         }
     }
 
@@ -175,7 +182,7 @@ void Player::update(PartManager &partManager) {
     position.z += vel.z * dt;
 
     // Snap to terrain if grounded
-    if (rc.hit && position.y < rc.point.y) {
+    if (position.y < rc.point.y && rc.hit) {
         float floorY = rc.point.y;
         if (position.y < floorY) {
             position.y = floorY;
