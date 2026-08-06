@@ -33,6 +33,9 @@ int main(void) {
     Part part3({2.f, 0.5f, -5.f}, {1.f, 1.f, 1.f}, WHITE);
     partManager.addPart(part3);
 
+    Part part4({4.f, 2.f, -5.f}, {1.f, 4.f, 1.f}, WHITE);
+    partManager.addPart(part4);
+
     while (!WindowShouldClose()) {
 
         BeginDrawing();
@@ -40,9 +43,6 @@ int main(void) {
         ClearBackground(SKYBLUE);
         BeginMode3D(player.camera);
         player.update(partManager);
-
-        float frameTime = GetFrameTime();
-        printf("Frame time: %f\n", frameTime);
 
         partManager.draw();
 

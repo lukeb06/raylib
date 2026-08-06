@@ -72,7 +72,8 @@ void Player::update(PartManager &partManager) {
     Ray downRay = {eyePos, (Vector3){0.0f, -1.0f, 0.0f}};
     RaycastInfo rc = partManager.getRayCollision(downRay);
 
-    bool isGrounded = rc.hit && (rc.distance <= 1.55f);
+    bool isGrounded = rc.hit && (rc.distance <= 1.5f);
+    // bool isGrounded = rc.hit && (rc.distance <= 0.f);
 
     if (isGrounded) {
         if (vel.y < 0.0f)
